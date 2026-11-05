@@ -15,7 +15,8 @@
     "db:dump": "node --env-file .env scripts/dumpDb.js",
     "db:seed": "docker cp supabase/seed.sql supabase_db_pubg-stats:/tmp/seed.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/seed.sql",
     "db:enable_aggr": "docker cp supabase/aggr.sql supabase_db_pubg-stats:/tmp/aggr.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/aggr.sql",
-    "db:dev": "npm run db:start && npm run db:reset && npm run db:migrate && npm run db:seed && npm run db:enable_aggr",
+    "db:anonymize": "docker cp supabase/anonymize.sql supabase_db_pubg-stats:/tmp/anonymize.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/anonymize.sql",
+    "db:dev": "npm run db:start && npm run db:reset && npm run db:migrate && npm run db:seed && npm run db:enable_aggr && npm run db:anonymize",
     "db:status": "npx supabase status"
   },
   "dependencies": {
