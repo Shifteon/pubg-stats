@@ -1,4 +1,4 @@
-import AdminGameList from "@/components/admin/AdminGameList";
+import AdminGameList from "@/app/admin/games/components/AdminGameList";
 
 export default function GlobalAdminPage() {
   return (

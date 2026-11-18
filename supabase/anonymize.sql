@@ -45,3 +45,7 @@ WHERE id = 'dab1aaef-67c4-4cb0-9e25-70d27486ec1d';
 UPDATE teams
 SET name = 'Bob, George, Trey'
 WHERE id = '79fb75c1-4188-49b7-8955-05051db9da9b';
+
+UPDATE "auth"."users"
+SET email = 'dev@pubg.com'
+WHERE id = 'a2085980-5236-4425-a9bb-3afbd572b3fe';

@@ -140,11 +140,36 @@ export default function NavBar() {
         </NavbarItem>
       }
       {isAdmin &&
-        <NavbarItem isActive={isActivePath("/admin")}>
-          <Link href="/admin" color={isActivePath("/admin") ? "primary" : "foreground"}>
-            Admin
-          </Link>
-        </NavbarItem>
+        <Dropdown>
+          <NavbarItem isActive={isActivePath("/admin")}>
+            <DropdownTrigger>
+              <Button
+                disableRipple
+                className="p-0 bg-transparent data-[hover=true]:bg-transparent"
+                endContent={icons.chevron}
+                radius="sm"
+                variant="light"
+              >
+                Admin
+              </Button>
+            </DropdownTrigger>
+          </NavbarItem>
+          <DropdownMenu
+            aria-label={'admin options'}
+            className="w-[340px]"
+          >
+            <DropdownItem key="Admin-games">
+              <Link href="/admin/games" color={isActivePath("/admin/games") ? "primary" : "foreground"} className="w-full">
+                Games
+              </Link>
+            </DropdownItem>
+            <DropdownItem key="Admin-milestones">
+              <Link href="/admin/milestones" color={isActivePath("/admin/milestones") ? "primary" : "foreground"} className="w-full">
+                Milestones
+              </Link>
+            </DropdownItem>
+          </DropdownMenu>
+        </Dropdown>
       }
       {user && menuItems.map((menu) => (
         <Dropdown key={menu.label}>

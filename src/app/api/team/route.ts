@@ -8,7 +8,7 @@ export async function GET() {
     id,
     name,
     teamType:team_type,
-    players(
+    players!team_players(
       id,
       name,
       color,

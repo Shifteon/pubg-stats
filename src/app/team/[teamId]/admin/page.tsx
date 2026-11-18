@@ -1,4 +1,4 @@
-import AdminGameList from "@/components/admin/AdminGameList";
+import AdminGameList from "@/app/admin/games/components/AdminGameList";
 
 type Params = Promise<{ teamId: string }>;
 

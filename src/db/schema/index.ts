@@ -6,3 +6,5 @@ export * from "./tables/teams";
 export * from "./tables/relations";
 export * from "./views/playerTeamAvgs";
 export * from "./views/playerTeamWins";
+export * from "./tables/milestones";
+export * from "./tables/milestoneMet";

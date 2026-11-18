@@ -17,7 +17,9 @@ import { AVATAR_SRC_MAP } from "@/constants";
 import { TeamDashboard } from "@/app/team/[teamId]/components/teamDashboard/TeamDashboard";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
-export default function TeamView({ teamId }: { teamId: string }) {
+const tabNames = ['dashboard', 'graphs', 'games-in-range', 'milestones'];
+
+export default function TeamView({ teamId, milestonesTab }: { teamId: string, milestonesTab: React.ReactNode }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -28,7 +30,7 @@ export default function TeamView({ teamId }: { teamId: string }) {
 
   const [selectedTab, setSelectedTab] = useState<Key>(() => {
     const tabFromParams = searchParams.get('tab') as Key;
-    if (tabFromParams && ['dashboard', 'graphs', 'games-in-range'].includes(tabFromParams as string)) {
+    if (tabFromParams && tabNames.includes(tabFromParams as string)) {
       return tabFromParams;
     }
     return 'dashboard' as Key;
@@ -54,7 +56,7 @@ export default function TeamView({ teamId }: { teamId: string }) {
 
   useEffect(() => {
     const tabFromParams = searchParams.get('tab') as Key;
-    if (tabFromParams && ['dashboard', 'graphs', 'games-in-range'].includes(tabFromParams as string) && tabFromParams !== selectedTab) {
+    if (tabFromParams && tabNames.includes(tabFromParams as string) && tabFromParams !== selectedTab) {
       setSelectedTab(tabFromParams);
     }
   }, [searchParams]);
@@ -126,6 +128,9 @@ export default function TeamView({ teamId }: { teamId: string }) {
             <div className="mt-4 w-full">
               <GraphsTab teamId={teamId} />
             </div>
+          </Tab>
+          <Tab key="milestones" title="Milestones" className="w-full">
+            {milestonesTab}
           </Tab>
         </Tabs>
       </div>
