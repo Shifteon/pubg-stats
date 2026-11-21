@@ -1,0 +1,1 @@
+ALTER TABLE "milestone_met" ALTER COLUMN "met_at" DROP NOT NULL;

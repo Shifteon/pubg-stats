@@ -1,10 +1,11 @@
-import { boolean, check, integer, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, pgEnum, pgTable, unique, uuid } from "drizzle-orm/pg-core";
 import { authenticatedPolicy } from "../policies/authenticatedPolicy";
 import { createInsertSchema, createSelectSchema } from 'drizzle-orm/zod';
 import z from "zod";
 import { sql } from "drizzle-orm";
 
 export const measuresEnum = pgEnum("measures", ["kills", "assists", "damage", "recalls", "rescues", "wins"]);
+export type measure = (typeof measuresEnum.enumValues)[number];
 
 export const milestones = pgTable.withRLS("milestones", {
   id: uuid().defaultRandom().primaryKey(),
@@ -22,6 +23,7 @@ export const milestones = pgTable.withRLS("milestones", {
 ]);
 
 export const milestonesSelectSchema = createSelectSchema(milestones);
+// TODO: Give this a different name?
 export type milestonesSelectType = z.infer<typeof milestonesSelectSchema>;
 
 export const milestonesInsertSchema = createInsertSchema(milestones);

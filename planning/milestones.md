@@ -104,6 +104,17 @@ erDiagram
     }
 ```
 
+## Milestone Met
+Calculating when a milestone has been met is rather simple. All you have to do is take the measure and the threshold and then check the sum of that measure against what ever level the milestone is. So against all players, all teams, or all players in each team.
+
+I want to check if a milestone has been met when a new milestone is created, and whenever a game is added. When a milestone is added I just have to check for that one milestone, but when a game is added I will have to loop through every milestone and run the check. I can be smart about that loop though. I only have to check for the team that the game was added to and the players on that team. I can also check if a milestone has already been met before checking if they have met it.
+
+```sql
+select p.id as playerId, sum(kills) >= threshold as milestoneMet
+from game_player_stats gps inner join players p on gps.player_id = p.id
+group by p.id
+```
+
 ## Notes
 ### Links
 https://supabase.com/docs/guides/database/connecting-to-postgres#choose-a-connection-method
