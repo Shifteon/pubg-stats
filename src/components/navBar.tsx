@@ -1,6 +1,19 @@
 "use client";
 
-import { Link, Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenuToggle, NavbarMenu, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, Button } from "@heroui/react";
+import {
+  Link,
+  Navbar,
+  NavbarBrand,
+  NavbarContent,
+  NavbarItem,
+  NavbarMenuToggle,
+  NavbarMenu,
+  Dropdown,
+  DropdownTrigger,
+  DropdownMenu,
+  DropdownItem,
+  Button,
+} from "@heroui/react";
 import CacheRefreshButton from "./cacheRefreshButton";
 import ThemeSwitcher from "./themeSwitcher";
 import { useState, useEffect } from "react";
@@ -19,8 +32,8 @@ export const Logo = () => {
       xmlns="http://www.w3.org/2000/svg"
       width={36}
       height={36}
-    // Pass any props like className, height, width, etc.
-    // {...props}
+      // Pass any props like className, height, width, etc.
+      // {...props}
     >
       {/* Outer Circle Reticle (Targeting/Crosshair) */}
       <circle
@@ -49,9 +62,13 @@ export const Logo = () => {
   );
 };
 
-
-
-export const ChevronDown = ({ fill, size, height, width, ...props }: React.SVGProps<SVGSVGElement> & { size?: number | string }) => {
+export const ChevronDown = ({
+  fill,
+  size,
+  height,
+  width,
+  ...props
+}: React.SVGProps<SVGSVGElement> & { size?: number | string }) => {
   return (
     <svg
       fill="none"
@@ -73,7 +90,6 @@ export const ChevronDown = ({ fill, size, height, width, ...props }: React.SVGPr
   );
 };
 
-
 export default function NavBar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const activePath = usePathname();
@@ -81,7 +97,9 @@ export default function NavBar() {
   const [teams, setTeams] = useState<Teams>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const { user } = useUser();
-  const isAdmin = user?.email === 'bpwyatt04@gmail.com' || user?.email === 'isaacl1698@gmail.com';
+  const isAdmin =
+    user?.email === "bpwyatt04@gmail.com" ||
+    user?.email === "isaacl1698@gmail.com";
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -92,12 +110,12 @@ export default function NavBar() {
   };
 
   useEffect(() => {
-    fetch('/api/team')
+    fetch("/api/team")
       .then((res) => res.json())
       .then((data) => setTeams(data))
       .catch((err) => console.error("Error fetching teams:", err));
 
-    fetch('/api/player')
+    fetch("/api/player")
       .then((res) => res.json())
       .then((data) => setPlayers(data))
       .catch((err) => console.error("Error fetching players:", err));
@@ -117,14 +135,12 @@ export default function NavBar() {
         label: capitalize(player.name),
         href: `/player/${player.id}`,
       })),
-    }
+    },
   ];
 
   const isActivePath = (path: string) => {
     return activePath === path;
   };
-
-
 
   const icons = {
     chevron: <ChevronDown fill="currentColor" size={16} />,
@@ -132,14 +148,14 @@ export default function NavBar() {
 
   const navLinks = (
     <>
-      {user &&
+      {user && (
         <NavbarItem isActive={isActivePath("/")}>
           <Link href="/" color={isActivePath("/") ? "primary" : "foreground"}>
             Home
           </Link>
         </NavbarItem>
-      }
-      {isAdmin &&
+      )}
+      {isAdmin && (
         <Dropdown>
           <NavbarItem isActive={isActivePath("/admin")}>
             <DropdownTrigger>
@@ -154,63 +170,69 @@ export default function NavBar() {
               </Button>
             </DropdownTrigger>
           </NavbarItem>
-          <DropdownMenu
-            aria-label={'admin options'}
-            className="w-[340px]"
-          >
+          <DropdownMenu aria-label={"admin options"} className="w-[340px]">
             <DropdownItem key="Admin-games">
-              <Link href="/admin/games" color={isActivePath("/admin/games") ? "primary" : "foreground"} className="w-full">
+              <Link
+                href="/admin/games"
+                color={isActivePath("/admin/games") ? "primary" : "foreground"}
+                className="w-full"
+              >
                 Games
               </Link>
             </DropdownItem>
             <DropdownItem key="Admin-milestones">
-              <Link href="/admin/milestones" color={isActivePath("/admin/milestones") ? "primary" : "foreground"} className="w-full">
+              <Link
+                href="/admin/milestones"
+                color={
+                  isActivePath("/admin/milestones") ? "primary" : "foreground"
+                }
+                className="w-full"
+              >
                 Milestones
               </Link>
             </DropdownItem>
           </DropdownMenu>
         </Dropdown>
-      }
-      {user && menuItems.map((menu) => (
-        <Dropdown key={menu.label}>
-          <NavbarItem>
-            <DropdownTrigger>
-              <Button
-                disableRipple
-                className="p-0 bg-transparent data-[hover=true]:bg-transparent"
-                endContent={icons.chevron}
-                radius="sm"
-                variant="light"
-              >
-                {menu.label}
-              </Button>
-            </DropdownTrigger>
-          </NavbarItem>
-          <DropdownMenu
-            aria-label={`${menu.label} options`}
-            className="w-[340px]"
-          >
-            {menu.items.map((item) => (
-              <DropdownItem
-                key={`${item.label}-${item.href}`}
-              >
-                <Link href={item.href} color={isActivePath(item.href) ? "primary" : "foreground"} className="w-full">
-                  {item.label}
-                </Link>
-              </DropdownItem>
-            ))}
-          </DropdownMenu>
-        </Dropdown>
-      ))}
+      )}
+      {user &&
+        menuItems.map((menu) => (
+          <Dropdown key={menu.label}>
+            <NavbarItem>
+              <DropdownTrigger>
+                <Button
+                  disableRipple
+                  className="p-0 bg-transparent data-[hover=true]:bg-transparent"
+                  endContent={icons.chevron}
+                  radius="sm"
+                  variant="light"
+                >
+                  {menu.label}
+                </Button>
+              </DropdownTrigger>
+            </NavbarItem>
+            <DropdownMenu
+              aria-label={`${menu.label} options`}
+              className="w-[340px]"
+            >
+              {menu.items.map((item) => (
+                <DropdownItem key={`${item.label}-${item.href}`}>
+                  <Link
+                    href={item.href}
+                    color={isActivePath(item.href) ? "primary" : "foreground"}
+                    className="w-full"
+                  >
+                    {item.label}
+                  </Link>
+                </DropdownItem>
+              ))}
+            </DropdownMenu>
+          </Dropdown>
+        ))}
     </>
   );
 
   return (
-    <Navbar
-      shouldHideOnScroll
-      maxWidth="xl"
-      onMenuOpenChange={setIsMenuOpen}
-    >
+    <Navbar shouldHideOnScroll maxWidth="xl" onMenuOpenChange={setIsMenuOpen}>
       <NavbarContent justify="start">
         <NavbarMenuToggle
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}
@@ -219,7 +241,7 @@ export default function NavBar() {
         <NavbarBrand>
           <Link href="/" color="foreground">
             <Logo />
-            <span className="ml-1">PUBG Stats</span>
+            <span className="ml-1">DILF Squad</span>
           </Link>
         </NavbarBrand>
       </NavbarContent>
@@ -228,9 +250,7 @@ export default function NavBar() {
         {navLinks}
       </NavbarContent>
 
-      <NavbarMenu>
-        {navLinks}
-      </NavbarMenu>
+      <NavbarMenu>{navLinks}</NavbarMenu>
 
       <NavbarContent justify="end">
         <NavbarItem>

@@ -4,7 +4,6 @@ import "./globals.css";
 import { Providers } from "./providers";
 import NavBar from "@/components/navBar";
 
-
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -16,15 +15,14 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PUBG Stats",
-  description: "PUBG tracker and stat tool.",
+  title: "DILF Squad",
+  description: "PUBG tracker and stat tool for cool daddies.",
 };
 
 export const viewport: Viewport = {
-  width: 'device-width',
+  width: "device-width",
   initialScale: 1,
 };
-
 
 export default function RootLayout({
   children,
@@ -33,11 +31,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.variable} ${geistMono.variable} overflow-x-hidden`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} overflow-x-hidden`}
+      >
         <Providers>
           <NavBar />
           {children}
-
         </Providers>
       </body>
     </html>
