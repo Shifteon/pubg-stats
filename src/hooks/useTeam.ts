@@ -1,5 +1,5 @@
 import useSWR from 'swr';
-import { TeamStatTimelinePoint, TeamOverview, Game, Teams } from '@/types';
+import { TeamOverview, Game, Teams } from '@/types';
 
 const fetcher = async (url: string) => {
   const res = await fetch(url);
@@ -8,19 +8,6 @@ const fetcher = async (url: string) => {
   }
   return res.json();
 };
-
-export function useTeamStatsTimeline(teamId: string) {
-  const { data, error, isLoading } = useSWR<TeamStatTimelinePoint[]>(
-    `/api/team/${teamId}/new/stats`,
-    fetcher
-  );
-
-  return {
-    teamStatsTimeline: data,
-    isLoading,
-    isError: error
-  };
-}
 
 export function useTeamGames(teamId: string) {
   const { data, error, isLoading, mutate } = useSWR<Game[]>(`/api/team/${teamId}/new/games`, fetcher);

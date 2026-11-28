@@ -1,119 +1,84 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { TeamStatTimelinePoint, PlayerMetadata, StatData } from "@/types";
-import { GAME_INDEX_KEY } from "@/constants";
-import StatScatterChart from "@/components/charts/statScatterChart";
+import ChartCard from "@/components/charts/chartCard";
+import ScatterChart, {
+  ScatterPoint,
+  ScatterSeries,
+} from "@/components/charts/scatterChart";
+import { PlayerStatTotals, TeamGameStats } from "@/services/statService";
+import { capitalize } from "@/utils/stringUtils";
+import { useMemo } from "react";
 
 export interface KillsVsDamageScatterChartProps {
-  selectedMembers: string[];
-  teamStatsTimeline: TeamStatTimelinePoint[];
-  players: PlayerMetadata[];
+  games: TeamGameStats[];
+  players: PlayerStatTotals[];
+  selectedMemberIds: string[];
   aspectRatio?: number;
 }
 
 export default function KillsVsDamageScatterChart({
-  selectedMembers,
-  teamStatsTimeline,
+  games,
   players,
+  selectedMemberIds,
   aspectRatio = 2,
 }: KillsVsDamageScatterChartProps) {
-  const filteredStatData = useMemo<StatData>(() => {
-    if (!teamStatsTimeline || teamStatsTimeline.length === 0) {
-      return { data: [], chartOptions: [] };
-    }
+  const allSeries = useMemo<ScatterSeries[]>(() => {
+    const pointsByPlayer = new Map<string, ScatterPoint[]>();
 
-    const optionKeys = new Set<string>();
-    const data: Record<string, number>[] = [];
-
-    teamStatsTimeline.forEach((point) => {
-      const dataObj: Record<string, number> = {
-        [GAME_INDEX_KEY]: point.gameIndex,
-      };
-
-      selectedMembers.forEach((playerId) => {
-        const kill = point.rawKills?.[playerId];
-        const dmg = point.rawDamage?.[playerId];
-
-        if (kill !== undefined && dmg !== undefined) {
-          const xKey = `${playerId}_kills`;
-          const yKey = `${playerId}_damage`;
-          dataObj[xKey] = kill;
-          dataObj[yKey] = dmg;
-          optionKeys.add(playerId);
+    games.forEach((game, index) => {
+      for (const row of game.gamePlayerStats) {
+        let points = pointsByPlayer.get(row.playerId);
+        if (!points) {
+          points = [];
+          pointsByPlayer.set(row.playerId, points);
         }
-      });
-      data.push(dataObj);
+        points.push({
+          x: row.kills ?? 0,
+          y: row.damage ?? 0,
+          meta: `Game ${index + 1}`,
+        });
+      }
     });
 
-    const chartOptions = Array.from(optionKeys).map((playerId) => {
-      const playerMeta = players.find((p) => p.id === playerId);
-      const color = playerMeta?.color || "#cccccc";
-      const name = playerMeta
-        ? playerMeta.name.charAt(0).toUpperCase() + playerMeta.name.slice(1)
-        : playerId;
+    return players.map((p) => ({
+      key: p.playerId,
+      label: capitalize(p.playerName),
+      color: p.playerColor,
+      data: pointsByPlayer.get(p.playerId) ?? [],
+    }));
+  }, [games, players]);
 
-      return {
-        key: playerId,
-        name: name,
-        displayName: name,
-        color: color,
-      };
-    });
-
-    return { data, chartOptions };
-  }, [teamStatsTimeline, selectedMembers, players]);
-
-  // console.log(filteredStatData.data);
+  const filteredSeries = useMemo(
+    () => allSeries.filter((s) => selectedMemberIds.includes(s.key)),
+    [allSeries, selectedMemberIds],
+  );
 
   const maxKills = useMemo(() => {
-    const data = filteredStatData.data;
-    let maxKills = 0;
-    for (const record of data) {
-      Object.entries(record)
-        .filter(([key, value]) => key.includes("kills"))
-        .forEach((d) => {
-          if (d[1] > maxKills) maxKills = d[1];
-        });
+    let max = 0;
+    for (const s of filteredSeries) {
+      for (const p of s.data) {
+        if (p.x > max) max = p.x;
+      }
     }
+    return max;
+  }, [filteredSeries]);
 
-    return maxKills;
-  }, [filteredStatData]);
-
-  if (filteredStatData.data.length === 0) {
-    return (
-      <div className="relative mt-2">
-        <div className="w-full flex flex-col items-center">
-          <h2 className="p-2 self-start font-medium text-lg">
-            Kills vs. Damage
-          </h2>
-          <div className="w-full flex items-center justify-center p-8 text-default-400 text-sm">
-            No Data Available
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const isEmpty =
+    filteredSeries.length === 0 ||
+    filteredSeries.every((s) => s.data.length === 0);
 
   return (
-    <div className="relative mt-2">
-      <div className="w-full flex flex-col items-center">
-        <h2 className="p-2 self-start font-medium text-lg">Kills vs. Damage</h2>
-        <StatScatterChart
-          data={filteredStatData}
-          xAxisKey={(key) => `${key}_kills`}
-          yAxisKey={(key) => `${key}_damage`}
-          xDisplayName="Kills"
-          yDisplayName="Damage"
-          xAllowDecimals={false}
-          yAllowDecimals={false}
-          aspectRatio={aspectRatio}
-          referenceSegment={[
-            { x: 0, y: 0 },
-            { x: maxKills + 1, y: (maxKills + 1) * 100 },
-          ]}
-        />
-      </div>
-    </div>
+    <ChartCard title="Kills vs. Damage" isEmpty={isEmpty}>
+      <ScatterChart
+        series={filteredSeries}
+        xLabel="Kills"
+        yLabel="Damage"
+        aspectRatio={aspectRatio}
+        referenceSegment={[
+          { x: 0, y: 0 },
+          { x: maxKills + 1, y: (maxKills + 1) * 100 },
+        ]}
+      />
+    </ChartCard>
   );
 }

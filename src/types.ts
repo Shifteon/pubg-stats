@@ -18,18 +18,6 @@ export type StatName = typeof AVERAGE_KILLS_STAT_NAME
   | typeof GAME_SUMMARY_STAT_NAME
   | typeof KILL_STEALING_STAT_NAME;
 
-export interface ChartOptions {
-  color: string;
-  key: string;
-  name: string;
-  displayName: string;
-}
-
-export interface StatData {
-  chartOptions: ChartOptions[];
-  data: Record<string, number>[];
-}
-
 export const playerAveragesSchema = z.object({
   playerId: z.string(),
   kills: z.number(),

@@ -6,7 +6,6 @@ import { Key } from '@react-types/shared';
 import React from "react";
 
 import GamesInRange from "@/app/team/[teamId]/components/gamesInRange/GamesInRange";
-import GraphsTab from "@/app/team/[teamId]/components/graphsTab/graphsTab";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTeamOverview } from "@/hooks/useTeam";
 import { useUser } from "@/contexts/UserContext";
@@ -19,7 +18,15 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const tabNames = ['dashboard', 'graphs', 'games-in-range', 'milestones'];
 
-export default function TeamView({ teamId, milestonesTab }: { teamId: string, milestonesTab: React.ReactNode }) {
+export default function TeamView({
+  teamId,
+  graphsTab,
+  milestonesTab,
+}: {
+  teamId: string;
+  graphsTab: React.ReactNode;
+  milestonesTab: React.ReactNode;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -125,9 +132,7 @@ export default function TeamView({ teamId, milestonesTab }: { teamId: string, mi
             </div>
           </Tab>
           <Tab key="graphs" title="Graphs" className="w-full">
-            <div className="mt-4 w-full">
-              <GraphsTab teamId={teamId} />
-            </div>
+            <div className="mt-4 w-full">{graphsTab}</div>
           </Tab>
           <Tab key="milestones" title="Milestones" className="w-full">
             {milestonesTab}

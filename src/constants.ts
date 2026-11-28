@@ -70,9 +70,6 @@ export const PLAYER_COLOR_MAP: Record<string, string> = {
 };
 // #52414C
 
-// TODO: remove all uses of this
-export const GAME_INDEX_KEY = "gameIndex";
-
 // we cut off 10% of game data to normalize it
 export const PERCENTAGE_OF_DATA_TO_REMOVE = 0.10;
 

@@ -1,15 +1,12 @@
-import { db } from "@/db";
-import { gamePlayerStats, games } from "@/db/schema";
-import { and, avg, count, eq, sql, sum } from "drizzle-orm";
+import {
+  getPlayerTotals,
+  getTeamAverageForMeasure,
+  getTeamTotals,
+  StatMeasure,
+  StatTotals,
+} from "@/services/statService";
 
-export type MilestoneMeasure =
-  | "kills"
-  | "damage"
-  | "assists"
-  | "rescues"
-  | "recalls"
-  | "wins"
-  | "gamesPlayed";
+export type MilestoneMeasure = StatMeasure;
 
 const MILESTONE_MEASURES: readonly MilestoneMeasure[] = [
   "kills",
@@ -58,84 +55,17 @@ export const MILESTONE_THRESHOLDS: Record<
   },
 } as const;
 
-const STAT_SELECT_FIELDS = {
-  kills: sum(gamePlayerStats.kills).mapWith(Number).as("kills"),
-  damage: sum(gamePlayerStats.damage).mapWith(Number).as("damage"),
-  assists: sum(gamePlayerStats.assists).mapWith(Number).as("assists"),
-  rescues: sum(gamePlayerStats.rescues).mapWith(Number).as("rescues"),
-  recalls: sum(gamePlayerStats.recalls).mapWith(Number).as("recalls"),
-  wins: sql<number>`SUM(CASE WHEN ${games.isWin} THEN 1 ELSE 0 END)`
-    .mapWith(Number)
-    .as("wins"),
-  gamesPlayed: count().as("gamesPlayed"),
-};
-
 export type MilestoneProgress = { threshold: number; isMet: boolean }[];
 
 export type MilestoneMet = { [key in MilestoneMeasure]: MilestoneProgress };
 
 export interface MilestonesMet {
   milestonesMet: MilestoneMet;
-  // TODO: Why does drizzle return number | null for the stats?
-  currentStats: { [key in MilestoneMeasure]: number | null };
-}
-
-// TODO: This stat stuff should live in a stat service
-function buildGameTotalsCte(teamId: string) {
-  return db.$with("gameTotals").as(
-    db
-      .select({
-        ...STAT_SELECT_FIELDS,
-        wins: sql<number>`CASE WHEN ${games.isWin} THEN 1 ELSE 0 END`.as(
-          "wins",
-        ),
-      })
-      .from(gamePlayerStats)
-      .innerJoin(games, eq(gamePlayerStats.gameId, games.id))
-      .groupBy(games.id, games.teamId)
-      .where(eq(games.teamId, teamId)),
-  );
-}
-
-async function getTeamStats(teamId: string) {
-  const gameTotals = buildGameTotalsCte(teamId);
-
-  return await db
-    .with(gameTotals)
-    .select({
-      kills: sum(gameTotals.kills).mapWith(Number).as("kills"),
-      damage: sum(gameTotals.damage).mapWith(Number).as("damage"),
-      assists: sum(gameTotals.assists).mapWith(Number).as("assists"),
-      rescues: sum(gameTotals.rescues).mapWith(Number).as("rescues"),
-      recalls: sum(gameTotals.recalls).mapWith(Number).as("recalls"),
-      wins: sum(gameTotals.wins).mapWith(Number).as("wins"),
-      gamesPlayed: count().as("gamesPlayed"),
-    })
-    .from(gameTotals);
-}
-
-async function getPlayerStats(playerId: string, teamId?: string) {
-  const whereCondition = teamId
-    ? and(eq(gamePlayerStats.playerId, playerId), eq(games.teamId, teamId))
-    : eq(gamePlayerStats.playerId, playerId);
-
-  return await db
-    .select(STAT_SELECT_FIELDS)
-    .from(gamePlayerStats)
-    .innerJoin(games, eq(gamePlayerStats.gameId, games.id))
-    .where(whereCondition);
+  currentStats: StatTotals;
 }
 
 function calculateMilestonesMet(
-  stats: {
-    kills: number | null;
-    damage: number | null;
-    assists: number | null;
-    rescues: number | null;
-    recalls: number | null;
-    wins: number | null;
-    gamesPlayed: number;
-  },
+  stats: StatTotals,
   level: keyof typeof MILESTONE_THRESHOLDS,
 ): Record<MilestoneMeasure, MilestoneProgress> {
   const milestonesMet: Record<MilestoneMeasure, MilestoneProgress> = {
@@ -174,7 +104,7 @@ function calculateMilestonesMet(
 export async function getTeamMilestonesMet(
   teamId: string,
 ): Promise<MilestonesMet> {
-  const currentStats = (await getTeamStats(teamId))[0];
+  const currentStats = await getTeamTotals(teamId);
 
   const milestonesMet = calculateMilestonesMet(currentStats, "team");
 
@@ -188,7 +118,7 @@ export async function getPlayerMilestonesMet(
   playerId: string,
   teamId?: string,
 ): Promise<MilestonesMet> {
-  const currentStats = (await getPlayerStats(playerId, teamId))[0];
+  const currentStats = await getPlayerTotals(playerId, teamId);
 
   const milestonesMet = calculateMilestonesMet(currentStats, "player");
 
@@ -202,17 +132,5 @@ export async function getMilestonePaceForTeam(
   teamId: string,
   measure: MilestoneMeasure,
 ): Promise<number> {
-  // Only 1 game is played per game lol
-  if (measure === "gamesPlayed") return 1;
-
-  const gameTotals = buildGameTotalsCte(teamId);
-
-  const average = await db
-    .with(gameTotals)
-    .select({
-      [measure]: avg(gameTotals[measure]).mapWith(Number).as(`avg${measure}`),
-    })
-    .from(gameTotals);
-
-  return average[0][measure] || 0;
+  return getTeamAverageForMeasure(teamId, measure);
 }
