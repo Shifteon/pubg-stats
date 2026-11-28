@@ -49,7 +49,7 @@ export default function GraphsView({
         selectedIds={selectedMemberIds}
         onChange={setSelectedMemberIds}
       />
-      <div className="lg:grid lg:grid-cols-2 gap-4 mt-4">
+      <div className="lg:grid lg:grid-cols-2 lg:gap-4 mt-4 flex gap-2 flex-col">
         <WinRateChart data={runningWinRate} />
         {playerTotals.length > 2 && (
           <KillStealingChart

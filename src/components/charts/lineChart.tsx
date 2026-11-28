@@ -64,6 +64,7 @@ export default function LineChart({
       }}
       responsive
       data={data}
+      margin={{ top: 10, right: 20, bottom: 5, left: 5 }}
     >
       <CartesianGrid
         strokeDasharray="3 3"

@@ -66,6 +66,7 @@ export default function AreaChart({
       }}
       responsive
       data={data}
+      margin={{ top: 10, right: 20, bottom: 5, left: 5 }}
     >
       <defs>
         {series.map((s, index) => (
