@@ -28,6 +28,7 @@ export interface LineChartProps {
   valueFormatter?: (value: number) => string;
   labelFormatter?: (label: string | number) => string;
   aspectRatio?: number;
+  isAnimationActive?: boolean;
 }
 
 export default function LineChart({
@@ -38,6 +39,7 @@ export default function LineChart({
   valueFormatter,
   labelFormatter,
   aspectRatio = 1.5,
+  isAnimationActive = false,
 }: LineChartProps) {
   const xAxisInterval = useMemo(
     () => getXAxisInterval(data.length),
@@ -126,6 +128,7 @@ export default function LineChart({
           stroke={s.color}
           name={s.label}
           strokeWidth={2}
+          isAnimationActive={isAnimationActive}
         />
       ))}
     </RechartsLineChart>

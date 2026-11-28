@@ -28,6 +28,7 @@ export interface AreaChartProps {
   valueFormatter?: (value: number) => string;
   labelFormatter?: (label: string | number) => string;
   aspectRatio?: number;
+  isAnimationActive?: boolean;
 }
 
 export default function AreaChart({
@@ -38,6 +39,7 @@ export default function AreaChart({
   valueFormatter,
   labelFormatter,
   aspectRatio = 1.5,
+  isAnimationActive = false,
 }: AreaChartProps) {
   const chartId = useId();
 
@@ -144,6 +146,7 @@ export default function AreaChart({
           fill={`url(#${chartId}-area-${index})`}
           name={s.label}
           strokeWidth={2}
+          isAnimationActive={isAnimationActive}
         />
       ))}
     </RechartsAreaChart>

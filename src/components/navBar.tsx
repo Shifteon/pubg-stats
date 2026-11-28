@@ -214,7 +214,7 @@ export default function NavBar() {
   );
 
   return (
-    <Navbar shouldHideOnScroll maxWidth="xl" onMenuOpenChange={setIsMenuOpen}>
+    <Navbar position="static" maxWidth="xl" onMenuOpenChange={setIsMenuOpen}>
       <NavbarContent justify="start">
         <NavbarMenuToggle
           aria-label={isMenuOpen ? "Close menu" : "Open menu"}

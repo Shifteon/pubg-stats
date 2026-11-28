@@ -32,7 +32,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} overflow-x-hidden`}
+        className={`${geistSans.variable} ${geistMono.variable} overflow-x-clip`}
       >
         <Providers>
           <NavBar />

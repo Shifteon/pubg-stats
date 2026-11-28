@@ -2,41 +2,7 @@
 
 import { AVATAR_SRC_MAP } from "@/constants";
 import { capitalize } from "@/utils/stringUtils";
-import { Avatar, Chip } from "@heroui/react";
-
-const CloseIcon = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg
-    aria-hidden="true"
-    focusable="false"
-    height="1em"
-    role="presentation"
-    viewBox="0 0 24 24"
-    width="1em"
-    {...props}
-  >
-    <path
-      d="M12 2a10 10 0 1010 10A10.011 10.011 0 0012 2zm4.3 14.3a.996.996 0 01-1.41 0L12 13.41l-2.89 2.89a.996.996 0 11-1.41-1.41L10.59 12 7.7 9.11a.996.996 0 111.41-1.41L12 10.59l2.89-2.89a.996.996 0 111.41 1.41L13.41 12l2.89 2.89a.996.996 0 010 1.41z"
-      fill="currentColor"
-    />
-  </svg>
-);
-
-const PlusIcon = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg
-    aria-hidden="true"
-    focusable="false"
-    height="1em"
-    role="presentation"
-    viewBox="0 0 24 24"
-    width="1em"
-    {...props}
-  >
-    <path
-      d="M12 2a10 10 0 1010 10A10.011 10.011 0 0012 2zm5 11h-4v4a1 1 0 01-2 0v-4H7a1 1 0 010-2h4V7a1 1 0 012 0v4h4a1 1 0 010 2z"
-      fill="currentColor"
-    />
-  </svg>
-);
+import { Avatar, Button, Chip, Tooltip } from "@heroui/react";
 
 export interface MemberFilterOption {
   id: string;
@@ -57,6 +23,10 @@ export default function MemberFilter({
 }: MemberFilterProps) {
   if (members.length === 0) return null;
 
+  const allSelected = members.every((member) =>
+    selectedIds.includes(member.id),
+  );
+
   const handleToggle = (memberId: string) => {
     const nextIds = selectedIds.includes(memberId)
       ? selectedIds.filter((id) => id !== memberId)
@@ -64,9 +34,33 @@ export default function MemberFilter({
     onChange(nextIds);
   };
 
+  const handleSelectAll = () => {
+    onChange(members.map((member) => member.id));
+  };
+
   return (
-    <div className="p-2 mt-2">
-      <p className="text-sm text-default-500 mb-2">Filter Members</p>
+    <div className="sticky top-2 z-20 bg-content2/95 backdrop-blur-md border border-divider rounded-xl p-4 mt-2 flex flex-col gap-3 w-full shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-semibold text-base text-foreground">
+          Filter Members
+        </p>
+        <Tooltip
+          content="All members are already selected"
+          isDisabled={!allSelected}
+        >
+          <span className="inline-flex">
+            <Button
+              size="sm"
+              color="primary"
+              variant="flat"
+              isDisabled={allSelected}
+              onPress={handleSelectAll}
+            >
+              Select All
+            </Button>
+          </span>
+        </Tooltip>
+      </div>
       <div className="flex flex-wrap gap-2">
         {members.map((member) => {
           const isSelected = selectedIds.includes(member.id);
@@ -75,23 +69,29 @@ export default function MemberFilter({
           return (
             <Chip
               key={member.id}
-              variant={isSelected ? "solid" : "bordered"}
-              color={isSelected ? "primary" : "default"}
+              variant="bordered"
               avatar={
                 <Avatar
                   name={displayName.charAt(0)}
                   src={AVATAR_SRC_MAP[member.name.toLowerCase()]?.src}
                 />
               }
-              endContent={isSelected ? <CloseIcon /> : <PlusIcon />}
               onClick={() => handleToggle(member.id)}
-              className="cursor-pointer select-none"
+              style={
+                isSelected
+                  ? {
+                      borderColor: member.color,
+                      backgroundColor: `color-mix(in srgb, ${member.color} 18%, transparent)`,
+                    }
+                  : undefined
+              }
+              className={`cursor-pointer select-none transition-all ${
+                isSelected
+                  ? "text-foreground hover:brightness-125 hover:scale-[1.02] hover:shadow-sm"
+                  : "border-divider text-default-400 opacity-60 hover:opacity-90"
+              }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: member.color }}
-                />
                 {displayName}
               </span>
             </Chip>
