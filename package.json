@@ -15,14 +15,19 @@
     "db:dump": "node --env-file .env scripts/dumpDb.js",
     "db:seed": "docker cp supabase/seed.sql supabase_db_pubg-stats:/tmp/seed.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/seed.sql",
     "db:enable_aggr": "docker cp supabase/aggr.sql supabase_db_pubg-stats:/tmp/aggr.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/aggr.sql",
+    "db:seed_vault": "docker cp supabase/vault_local.sql supabase_db_pubg-stats:/tmp/vault_local.sql && docker exec -i supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/vault_local.sql",
     "db:anonymize": "docker cp supabase/anonymize.sql supabase_db_pubg-stats:/tmp/anonymize.sql && docker exec -it supabase_db_pubg-stats psql -U postgres -d postgres -f /tmp/anonymize.sql",
     "db:dev": "npm run db:start && npm run db:reset && npm run db:migrate && npm run db:seed && npm run db:enable_aggr",
-    "db:status": "npx supabase status"
+    "db:status": "npx supabase status",
+    "test:functions": "deno test --allow-env --allow-net --config supabase/functions/deno.json supabase/tests/*-test.ts",
+    "email:dev": "email dev --dir src/emails"
   },
   "dependencies": {
     "@ai-sdk/react": "^3.0.160",
     "@heroui/react": "^2.8.5",
     "@internationalized/date": "^3.12.0",
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.3.1",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.98.0",
     "@tailwindcss/postcss": "^4.1.16",
@@ -47,6 +52,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@react-email/ui": "^6.11.19",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-calendar-heatmap": "^1.9.0",
@@ -56,6 +62,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.6",
     "prettier": "3.10.1",
+    "react-email": "^6.11.19",
     "supabase": "^2.121.0",
     "ts-node": "^10.9.2",
     "typescript": "^5"

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { scheduleGameNotification } from "@/services/notificationService";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -76,6 +77,11 @@ export async function POST(
         // We could potentially delete the game here to rollback, but let's just return an error for now
         return NextResponse.json({ error: "Failed to insert player stats" }, { status: 500 });
       }
+    }
+
+    const notifyRes = await scheduleGameNotification();
+    if (!notifyRes.ok) {
+      console.warn("Game saved, but failed to schedule notification:", notifyRes.error);
     }
 
     return NextResponse.json({ success: true, id: gameData.id }, { status: 201 });

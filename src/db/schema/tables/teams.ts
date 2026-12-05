@@ -1,6 +1,6 @@
 import { pgTable, uuid, timestamp, varchar, primaryKey, unique, pgPolicy } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
-import { players } from "./players";
+import { players } from "./players.ts";
 
 export const teams = pgTable.withRLS("teams", {
   id: uuid().defaultRandom().primaryKey(),

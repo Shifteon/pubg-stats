@@ -1,6 +1,6 @@
 import { pgTable, uuid, timestamp, varchar, integer, boolean, index, pgPolicy } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
-import { teams } from "./teams";
+import { teams } from "./teams.ts";
 
 export const games = pgTable.withRLS("games", {
   id: uuid().defaultRandom().primaryKey(),
@@ -10,6 +10,7 @@ export const games = pgTable.withRLS("games", {
   matchType: varchar("match_type", { length: 50 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).default(sql`timezone('utc'::text, now())`).notNull(),
   playedAt: timestamp("played_at", { withTimezone: true }),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
 }, (table) => [
   index("idx_games_team_sort").using("btree", table.teamId.asc().nullsLast(), table.teamSortOrder.asc().nullsLast()),
 
