@@ -16,6 +16,7 @@ export function trimUnstableStart<T>(
 }
 
 export function getXAxisInterval(dataLength: number): number {
+  if (dataLength > 100) return Math.ceil(dataLength / 10);
   if (dataLength > 80) return 20;
   if (dataLength < 20) return 1;
   return 5;

@@ -12,10 +12,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  ChartTooltipContainer,
-  formatDefaultChartValue,
-} from "./chartTooltip";
+import { ChartTooltipContainer, formatDefaultChartValue } from "./chartTooltip";
 
 export interface ScatterPoint {
   x: number;
@@ -40,9 +37,12 @@ export interface ScatterChartProps {
   xFormatter?: (value: number) => string;
   yFormatter?: (value: number) => string;
   aspectRatio?: number;
+  isAnimationActive?: boolean;
 }
 
-function computeAxisDomain(values: number[]): [number, number] | ["auto", "auto"] {
+function computeAxisDomain(
+  values: number[],
+): [number, number] | ["auto", "auto"] {
   if (values.length === 0) return ["auto", "auto"];
 
   const min = Math.min(...values);
@@ -73,6 +73,7 @@ export default function ScatterChart({
   xFormatter = formatDefaultChartValue,
   yFormatter = formatDefaultChartValue,
   aspectRatio = 1.5,
+  isAnimationActive = false,
 }: ScatterChartProps) {
   const xAxisDomain = useMemo(
     () => computeAxisDomain(series.flatMap((s) => s.data.map((p) => p.x))),
@@ -140,9 +141,7 @@ export default function ScatterChart({
           const point = first.payload;
           if (!point) return null;
 
-          const matchedSeries = series.find((s) =>
-            s.data.includes(point),
-          );
+          const matchedSeries = series.find((s) => s.data.includes(point));
 
           return (
             <ChartTooltipContainer>
@@ -186,6 +185,7 @@ export default function ScatterChart({
       {referenceSegment !== undefined && (
         <ReferenceLine
           segment={referenceSegment}
+          ifOverflow="extendDomain"
           stroke="hsl(var(--heroui-default-400))"
           strokeWidth={1.5}
           strokeDasharray="4 4"
@@ -193,7 +193,13 @@ export default function ScatterChart({
       )}
 
       {series.map((s) => (
-        <Scatter key={s.key} name={s.label} data={s.data} fill={s.color} />
+        <Scatter
+          key={s.key}
+          name={s.label}
+          data={s.data}
+          fill={s.color}
+          isAnimationActive
+        />
       ))}
     </RechartsScatterChart>
   );

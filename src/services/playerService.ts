@@ -1,5 +1,42 @@
 import { createClient } from "@/lib/supabase/server";
-import { Player, playerSchema, playerAveragesSchema, PlayerAverages, PlayerTeamStats } from "@/types";
+import { db } from "@/db";
+import { players } from "@/db/schema";
+import {
+  Player,
+  playerSchema,
+  playerAveragesSchema,
+  PlayerAverages,
+  PlayerMetadata,
+  PlayerTeamStats,
+} from "@/types";
+import { eq } from "drizzle-orm";
+import { cache } from "react";
+
+export const getPlayerById = cache(
+  async (playerId: string): Promise<PlayerMetadata | null> => {
+    const [player] = await db
+      .select({
+        id: players.id,
+        name: players.name,
+        color: players.color,
+        designation: players.designation,
+        userId: players.userId,
+      })
+      .from(players)
+      .where(eq(players.id, playerId))
+      .limit(1);
+
+    if (!player) return null;
+
+    return {
+      id: player.id,
+      name: player.name,
+      color: player.color ?? "",
+      designation: player.designation ?? "",
+      userId: player.userId ?? undefined,
+    };
+  },
+);
 
 interface DashboardRawPlayer {
   name: string;
@@ -265,6 +302,8 @@ export class PlayerService {
             teamId: stat.teamId,
             teamName: stat.teamName,
             gamesPlayed: stat.gamesPlayed,
+            wins: win.wins,
+            losses: stat.gamesPlayed - win.wins,
             winRate: (win.wins / stat.gamesPlayed) * 100,
             averageKills: stat.avgKills,
             averageDamage: stat.avgDamage,

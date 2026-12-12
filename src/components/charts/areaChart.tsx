@@ -18,6 +18,8 @@ export interface AreaSeries {
   key: string;
   label: string;
   color: string;
+  dashed?: boolean;
+  showFill?: boolean;
 }
 
 export interface AreaChartProps {
@@ -68,7 +70,7 @@ export default function AreaChart({
       }}
       responsive
       data={data}
-      margin={{ top: 10, right: 20, bottom: 5, left: 5 }}
+      margin={{ top: 10, right: 20, bottom: 12, left: 5 }}
     >
       <defs>
         {series.map((s, index) => (
@@ -94,6 +96,7 @@ export default function AreaChart({
         dataKey={xAxisKey}
         interval={xAxisInterval}
         domain={["auto", "auto"]}
+        height={36}
         axisLine={false}
         tickLine={false}
         tick={{ fill: "hsl(var(--heroui-default-500))", fontSize: 12 }}
@@ -124,7 +127,7 @@ export default function AreaChart({
       />
       <Legend
         iconType="circle"
-        wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+        wrapperStyle={{ fontSize: "12px", paddingTop: "14px" }}
       />
 
       {referenceY !== undefined && (
@@ -143,7 +146,9 @@ export default function AreaChart({
           activeDot={{ r: 4, strokeWidth: 0 }}
           dataKey={s.key}
           stroke={s.color}
-          fill={`url(#${chartId}-area-${index})`}
+          strokeDasharray={s.dashed ? "4 4" : undefined}
+          fill={s.showFill === false ? "none" : `url(#${chartId}-area-${index})`}
+          fillOpacity={s.showFill === false ? 0 : 1}
           name={s.label}
           strokeWidth={2}
           isAnimationActive={isAnimationActive}

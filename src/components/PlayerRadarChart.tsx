@@ -4,12 +4,15 @@ import React, { useMemo, useState } from "react";
 import StatRadarChart, { RadarDataPoint, RadarSeries, RadarTooltipProps } from "@/components/charts/statRadarChart";
 import { Chip, Spinner } from "@heroui/react";
 import { PLAYER_COLOR_MAP } from "@/constants";
-import { Player } from "@/types";
+import { Player, PlayerMetadata } from "@/types";
+import type { PlayerAverageSummary, PlayerStatRanks, RankedStatKey } from "@/services/statService/types";
 import { usePlayersList, usePlayers } from "@/hooks/usePlayer";
 import { capitalize } from "@/utils/stringUtils";
 
 interface PlayerRadarChartProps {
-  player: Player;
+  player: Player | PlayerMetadata;
+  allPlayersAverages?: PlayerAverageSummary[];
+  ranks?: PlayerStatRanks;
   hideChips?: boolean;
   fixedOverlay?: {
     name: string;
@@ -25,126 +28,183 @@ interface PlayerRadarChartProps {
   };
 }
 
-export default function PlayerRadarChart({ player, hideChips, fixedOverlay }: PlayerRadarChartProps) {
-  const [selectedPlayers, setSelectedPlayers] = useState<string[]>([player.name.toLowerCase()]);
+type NormalizedStatMap = Record<string, Record<RankedStatKey, number>>;
 
+const SUBJECTS: { key: RankedStatKey; label: string }[] = [
+  { key: "kills", label: "Kills" },
+  { key: "damage", label: "Damage" },
+  { key: "winRate", label: "Win Rate" },
+  { key: "assists", label: "Assists" },
+  { key: "rescues", label: "Rescues" },
+  { key: "recalls", label: "Recalls" },
+];
+
+const GROUP_AVG_KEY = "__group_avg__";
+
+function formatStatValue(key: RankedStatKey, value: number): string {
+  if (key === "winRate") return `${value.toFixed(1)}%`;
+  if (key === "damage") return value.toFixed(1);
+  return value.toFixed(1);
+}
+
+export default function PlayerRadarChart({
+  player,
+  allPlayersAverages,
+  ranks,
+  hideChips,
+  fixedOverlay,
+}: PlayerRadarChartProps) {
   const currentPlayerNameRaw = player.name.toLowerCase();
+  const [selectedPlayers, setSelectedPlayers] = useState<string[]>([currentPlayerNameRaw]);
+  const [showGroupAvg, setShowGroupAvg] = useState<boolean>(true);
 
-  // Fetch list of all players
+  const usingServerData = Boolean(allPlayersAverages && allPlayersAverages.length > 0);
+
+  // Fallback client fetches only when server-provided averages aren't passed
   const { playersList, isLoading: isListLoading } = usePlayersList();
-
-  // Determine what IDs we need to fetch (all players except the current one)
   const otherPlayerIds = useMemo(() => {
-    if (hideChips) return [];
-    if (!playersList) return [];
-    return playersList.filter(p => p.id !== player.id).map(p => p.id);
-  }, [playersList, player.id, hideChips]);
+    if (hideChips || usingServerData || !playersList) return [];
+    return playersList.filter((p) => p.id !== player.id).map((p) => p.id);
+  }, [playersList, player.id, hideChips, usingServerData]);
 
-  // Fetch full stats for all other players
   const { players: otherPlayers, isLoading: isPlayersLoading } = usePlayers(otherPlayerIds);
+  const loading = !usingServerData && !hideChips && (isListLoading || isPlayersLoading);
 
-  const loading = (!hideChips && isListLoading) || (!hideChips && isPlayersLoading);
+  const allPlayersStats = useMemo<NormalizedStatMap>(() => {
+    const stats: NormalizedStatMap = {};
 
-  const allPlayersStats = useMemo(() => {
-    const stats: Record<string, Player> = {
-      [currentPlayerNameRaw]: player
-    };
-    if (!hideChips && otherPlayers && otherPlayers.length > 0) {
-      otherPlayers.forEach(p => {
-        if (p && p.name) {
-          stats[p.name.toLowerCase()] = p;
+    if (allPlayersAverages && allPlayersAverages.length > 0) {
+      for (const p of allPlayersAverages) {
+        stats[p.playerName.toLowerCase()] = {
+          kills: p.kills,
+          damage: p.damage,
+          winRate: p.winRate,
+          assists: p.assists,
+          rescues: p.rescues,
+          recalls: p.recalls,
+        };
+      }
+      return stats;
+    }
+
+    if ("playerAverages" in player) {
+      stats[currentPlayerNameRaw] = {
+        kills: player.playerAverages.kills,
+        damage: player.playerAverages.damage,
+        winRate: player.winRate,
+        assists: player.playerAverages.assists,
+        rescues: player.playerAverages.rescues,
+        recalls: player.playerAverages.recalls,
+      };
+    }
+
+    if (!hideChips && otherPlayers.length > 0) {
+      for (const p of otherPlayers) {
+        if (p?.name) {
+          stats[p.name.toLowerCase()] = {
+            kills: p.playerAverages.kills,
+            damage: p.playerAverages.damage,
+            winRate: p.winRate,
+            assists: p.playerAverages.assists,
+            rescues: p.playerAverages.rescues,
+            recalls: p.playerAverages.recalls,
+          };
         }
-      });
+      }
     }
 
     return stats;
-  }, [currentPlayerNameRaw, player, otherPlayers, hideChips]);
+  }, [allPlayersAverages, player, currentPlayerNameRaw, otherPlayers, hideChips]);
 
   const togglePlayer = (pName: string) => {
-    setSelectedPlayers(prev => {
+    setSelectedPlayers((prev) => {
       if (prev.includes(pName)) {
-        // Don't allow deselecting the last player
-        if (prev.length === 1) return prev;
-        return prev.filter(p => p !== pName);
-      } else {
-        return [...prev, pName];
+        if (prev.length === 1 && !showGroupAvg) return prev;
+        return prev.filter((p) => p !== pName);
       }
+      return [...prev, pName];
     });
   };
 
   const chartData = useMemo(() => {
-    if (!allPlayersStats || Object.keys(allPlayersStats).length === 0) return { data: [], series: [] };
-
-    const subjects = [
-      { key: "kills", label: "Kills", isAverage: true },
-      { key: "damage", label: "Damage", isAverage: true },
-      { key: "winRate", label: "Win Rate", isAverage: false },
-      { key: "assists", label: "Assists", isAverage: true },
-      { key: "rescues", label: "Rescues", isAverage: true },
-      { key: "recalls", label: "Recalls", isAverage: true },
-    ];
-
     const availablePlayersNames = Object.keys(allPlayersStats);
+    if (availablePlayersNames.length === 0) return { data: [], series: [] };
 
-    // Series definition
-    const series: RadarSeries[] = selectedPlayers.map(pName => ({
-      key: pName,
-      name: capitalize(pName),
-      color: PLAYER_COLOR_MAP[pName] || "#8884d8",
-      opacity: pName === currentPlayerNameRaw ? 0.6 : 0.2
-    }));
+    const series: RadarSeries[] = [];
+
+    if (showGroupAvg && availablePlayersNames.length > 1) {
+      series.push({
+        key: GROUP_AVG_KEY,
+        name: "Group Avg",
+        color: "#9ca3af",
+        opacity: 0.06,
+        dashed: true,
+        strokeWidth: 2,
+      });
+    }
+
+    for (const pName of selectedPlayers) {
+      series.push({
+        key: pName,
+        name: capitalize(pName),
+        color: PLAYER_COLOR_MAP[pName] || "#8884d8",
+        opacity: pName === currentPlayerNameRaw ? 0.35 : 0.15,
+      });
+    }
 
     if (fixedOverlay) {
       series.push({
         key: fixedOverlay.name.toLowerCase(),
         name: capitalize(fixedOverlay.name),
         color: fixedOverlay.color || "#8884d8",
-        opacity: 0.4
+        opacity: 0.4,
       });
     }
 
-    // Data Transformation
-    const data = subjects.map((subject) => {
-      // Calculate max for normalization
+    const currentPlayerColor = PLAYER_COLOR_MAP[currentPlayerNameRaw];
+
+    const data: RadarDataPoint[] = SUBJECTS.map((subject) => {
       let maxValue = 0;
-      availablePlayersNames.forEach((pName) => {
-        let pVal = 0;
-        if (subject.isAverage) {
-          pVal = Number(allPlayersStats[pName].playerAverages[subject.key as keyof Player["playerAverages"]]) || 0;
-        } else {
-          pVal = Number(allPlayersStats[pName][subject.key as keyof Player]) || 0;
-        }
-        if (pVal > maxValue) maxValue = pVal;
-      });
+      let sumValue = 0;
+
+      for (const pName of availablePlayersNames) {
+        const val = allPlayersStats[pName][subject.key] ?? 0;
+        if (val > maxValue) maxValue = val;
+        sumValue += val;
+      }
 
       if (fixedOverlay) {
-        const overlayVal = Number(fixedOverlay.data[subject.key as keyof typeof fixedOverlay.data]) || 0;
+        const overlayVal = Number(fixedOverlay.data[subject.key]) || 0;
         if (overlayVal > maxValue) maxValue = overlayVal;
       }
 
       if (maxValue === 0) maxValue = 1;
 
-      // Construct Data Point
+      const currentVal = allPlayersStats[currentPlayerNameRaw]?.[subject.key] ?? 0;
+      const rank = ranks?.averages[subject.key];
+      const formattedVal = formatStatValue(subject.key, currentVal);
+      const sublabel = rank ? `${formattedVal} · #${rank}` : formattedVal;
+
       const dataPoint: RadarDataPoint = {
         subject: subject.label,
         fullMark: maxValue,
+        sublabel,
+        sublabelColor: rank === 1 ? currentPlayerColor : undefined,
       };
 
-      availablePlayersNames.forEach(pName => {
-        let rawVal = 0;
-        if (subject.isAverage) {
-          rawVal = Number(allPlayersStats[pName].playerAverages[subject.key as keyof Player["playerAverages"]]) || 0;
-        } else {
-          rawVal = Number(allPlayersStats[pName][subject.key as keyof Player]) || 0;
-        }
+      const groupAvg = sumValue / availablePlayersNames.length;
+      dataPoint[GROUP_AVG_KEY] = (groupAvg / maxValue) * 100;
+      dataPoint[`${GROUP_AVG_KEY}_raw`] = groupAvg;
 
+      for (const pName of availablePlayersNames) {
+        const rawVal = allPlayersStats[pName][subject.key] ?? 0;
         dataPoint[pName] = (rawVal / maxValue) * 100;
-        dataPoint[`${pName}_raw`] = rawVal; // Store raw for tooltip
-      });
+        dataPoint[`${pName}_raw`] = rawVal;
+      }
 
       if (fixedOverlay) {
         const overlayKey = fixedOverlay.name.toLowerCase();
-        const overlayVal = Number(fixedOverlay.data[subject.key as keyof typeof fixedOverlay.data]) || 0;
+        const overlayVal = Number(fixedOverlay.data[subject.key]) || 0;
         dataPoint[overlayKey] = (overlayVal / maxValue) * 100;
         dataPoint[`${overlayKey}_raw`] = overlayVal;
       }
@@ -153,74 +213,88 @@ export default function PlayerRadarChart({ player, hideChips, fixedOverlay }: Pl
     });
 
     return { data, series };
-  }, [allPlayersStats, selectedPlayers, currentPlayerNameRaw]);
+  }, [allPlayersStats, selectedPlayers, currentPlayerNameRaw, showGroupAvg, fixedOverlay, ranks]);
 
   if (loading) {
     return (
-      <div className="w-full h-[400px] flex justify-center items-center">
+      <div className="w-full h-[320px] flex justify-center items-center">
         <Spinner label="Loading Radar..." />
       </div>
     );
   }
 
-  if (!allPlayersStats || Object.keys(allPlayersStats).length === 0) return null;
+  if (Object.keys(allPlayersStats).length === 0) return null;
 
   const CustomTooltip = (props: RadarTooltipProps) => {
     const { active, payload } = props;
-    if (active && payload && payload.length) {
-      const subject = payload[0].payload.subject;
-      const fullMark = payload[0].payload.fullMark;
+    if (!active || !payload || payload.length === 0) return null;
 
-      return (
-        <div className="bg-content1 p-3 rounded-lg shadow-md border border-default-200">
-          <p className="font-bold text-small mb-2">{subject}</p>
-          <div className="flex flex-col gap-1">
-            {payload.map((entry, index: number) => {
-              const displayName = entry.name;
-              const playerKey = String(displayName).toLowerCase();
-              const rawVal = entry.payload[`${playerKey}_raw`];
-              const displayVal = subject === "Win Rate"
-                ? `${(typeof rawVal === 'number' ? rawVal.toFixed(1) : rawVal)}%`
-                : (typeof rawVal === 'number' ? rawVal.toFixed(1) : rawVal);
+    const subject = String(payload[0].payload.subject ?? "");
+    const fullMark = payload[0].payload.fullMark;
 
-              return (
-                <div key={index} className="flex justify-between items-center gap-4 text-tiny">
-                  <span style={{ color: entry.color }} className="font-semibold capitalize">{displayName}</span>
-                  <span>{displayVal}</span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-tiny text-default-400 mt-2 pt-2 border-t border-default-100">
-            Best in Group: {typeof fullMark === 'number' ? fullMark.toFixed(1) : fullMark}{subject === "Win Rate" ? "%" : ""}
-          </p>
+    return (
+      <div className="bg-content1 p-3 rounded-lg shadow-md border border-default-200">
+        <p className="font-bold text-small mb-2">{subject}</p>
+        <div className="flex flex-col gap-1">
+          {payload.map((entry, index: number) => {
+            const dataKey = String(entry.dataKey ?? "");
+            const rawVal = entry.payload[`${dataKey}_raw`];
+            const displayVal =
+              typeof rawVal === "number"
+                ? `${rawVal.toFixed(1)}${subject === "Win Rate" ? "%" : ""}`
+                : String(rawVal ?? "");
+
+            return (
+              <div key={index} className="flex justify-between items-center gap-4 text-tiny">
+                <span style={{ color: entry.color }} className="font-semibold capitalize">
+                  {entry.name}
+                </span>
+                <span>{displayVal}</span>
+              </div>
+            );
+          })}
         </div>
-      );
-    }
-    return null;
+        <p className="text-tiny text-default-400 mt-2 pt-2 border-t border-default-100">
+          Best in Group: {typeof fullMark === "number" ? fullMark.toFixed(1) : fullMark}
+          {subject === "Win Rate" ? "%" : ""}
+        </p>
+      </div>
+    );
   };
 
+  const availableNames = Object.keys(allPlayersStats);
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col flex-1 h-full gap-4">
       <StatRadarChart
         data={chartData.data}
         series={chartData.series}
         tooltipContent={CustomTooltip}
-        domain={[0, 120]}
+        domain={[0, 115]}
       />
-      {/* Player Toggles */}
       {!hideChips && (
         <div className="flex flex-wrap gap-2 justify-center">
-          {Object.keys(allPlayersStats).map(pName => (
+          {availableNames.length > 1 && (
+            <Chip
+              size="sm"
+              variant={showGroupAvg ? "flat" : "bordered"}
+              onClick={() => setShowGroupAvg((prev) => !prev)}
+              className="cursor-pointer"
+            >
+              --- Group Avg
+            </Chip>
+          )}
+          {availableNames.map((pName) => (
             <Chip
               key={pName}
+              size="sm"
               variant={selectedPlayers.includes(pName) ? "solid" : "bordered"}
               onClick={() => togglePlayer(pName)}
               className="cursor-pointer capitalize"
               style={{
                 backgroundColor: selectedPlayers.includes(pName) ? PLAYER_COLOR_MAP[pName] : undefined,
                 borderColor: PLAYER_COLOR_MAP[pName],
-                color: selectedPlayers.includes(pName) ? "#FFF" : PLAYER_COLOR_MAP[pName]
+                color: selectedPlayers.includes(pName) ? "#FFF" : PLAYER_COLOR_MAP[pName],
               }}
             >
               {pName}

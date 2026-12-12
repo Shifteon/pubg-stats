@@ -1,6 +1,68 @@
+import { db } from "@/db";
+import { gamePlayerStats, games, teams } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { Game, gameSchema } from "@/types";
+import { asc, eq, sql } from "drizzle-orm";
+import { cache } from "react";
 import { z } from "zod";
+
+export interface PlayerGameEntry {
+  gameId: string;
+  teamId: string;
+  teamName: string;
+  isWin: boolean;
+  matchType: "duo" | "squad";
+  playedAt: Date | null;
+  kills: number;
+  damage: number;
+  assists: number;
+  rescues: number;
+  recalls: number;
+}
+
+/**
+ * Fetches a player's full game history ordered chronologically (oldest to newest).
+ */
+export const getPlayerGameHistory = cache(
+  async (playerId: string): Promise<PlayerGameEntry[]> => {
+    const rows = await db
+      .select({
+        gameId: games.id,
+        teamId: games.teamId,
+        teamName: teams.name,
+        isWin: games.isWin,
+        matchType: games.matchType,
+        playedAt: games.playedAt,
+        kills: gamePlayerStats.kills,
+        damage: gamePlayerStats.damage,
+        assists: gamePlayerStats.assists,
+        rescues: gamePlayerStats.rescues,
+        recalls: gamePlayerStats.recalls,
+      })
+      .from(gamePlayerStats)
+      .innerJoin(games, eq(gamePlayerStats.gameId, games.id))
+      .innerJoin(teams, eq(games.teamId, teams.id))
+      .where(eq(gamePlayerStats.playerId, playerId))
+      .orderBy(
+        sql`${games.playedAt} ASC NULLS FIRST`,
+        asc(games.teamSortOrder),
+      );
+
+    return rows.map((row) => ({
+      gameId: row.gameId,
+      teamId: row.teamId,
+      teamName: row.teamName,
+      isWin: row.isWin ?? false,
+      matchType: row.matchType === "duo" ? "duo" : "squad",
+      playedAt: row.playedAt,
+      kills: row.kills ?? 0,
+      damage: row.damage ?? 0,
+      assists: row.assists ?? 0,
+      rescues: row.rescues ?? 0,
+      recalls: row.recalls ?? 0,
+    }));
+  },
+);
 
 interface RawPlayer {
   name: string;

@@ -40,6 +40,8 @@ export const playerTeamStatsSchema = z.object({
   teamId: z.string(),
   teamName: z.string(),
   gamesPlayed: z.number(),
+  wins: z.number(),
+  losses: z.number(),
   winRate: z.number(),
   averageKills: z.number(),
   averageDamage: z.number(),
