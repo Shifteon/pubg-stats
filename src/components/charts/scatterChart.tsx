@@ -103,7 +103,7 @@ export default function ScatterChart({
         aspectRatio,
       }}
       responsive
-      margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+      margin={{ top: 10, right: 20, bottom: 5, left: 5 }}
     >
       <CartesianGrid
         strokeDasharray="3 3"
