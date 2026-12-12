@@ -82,6 +82,24 @@ export default function GraphsView({
           totals={playerTotals}
           selectedMemberIds={selectedMemberIds}
         />
+        <PlayerTotalChart
+          title="Total Assists"
+          stat="assists"
+          totals={playerTotals}
+          selectedMemberIds={selectedMemberIds}
+        />
+        <PlayerTotalChart
+          title="Total Rescues"
+          stat="rescues"
+          totals={playerTotals}
+          selectedMemberIds={selectedMemberIds}
+        />
+        <PlayerTotalChart
+          title="Total Recalls"
+          stat="recalls"
+          totals={playerTotals}
+          selectedMemberIds={selectedMemberIds}
+        />
         <div className="lg:col-span-2">
           <KillsVsDamageScatterChart
             games={teamStatsByGame}
