@@ -21,10 +21,11 @@ interface PlayerStatsViewProps {
   currentStreak: number;
   overviewTab: ReactNode;
   graphsTab: ReactNode;
-  dashboardTab: ReactNode;
+  activityTab: ReactNode;
+  milestonesTab: ReactNode;
 }
 
-const VALID_TABS = new Set(["overview", "graphs", "dashboard"]);
+const VALID_TABS = new Set(["overview", "graphs", "activity", "milestones"]);
 
 export default function PlayerStatsView({
   player,
@@ -34,7 +35,8 @@ export default function PlayerStatsView({
   currentStreak,
   overviewTab,
   graphsTab,
-  dashboardTab,
+  activityTab,
+  milestonesTab,
 }: PlayerStatsViewProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -183,8 +185,11 @@ export default function PlayerStatsView({
         <Tab key="graphs" title="Graphs">
           {graphsTab}
         </Tab>
-        <Tab key="dashboard" title="Dashboard">
-          {dashboardTab}
+        <Tab key="activity" title="Activity">
+          {activityTab}
+        </Tab>
+        <Tab key="milestones" title="Milestones">
+          {milestonesTab}
         </Tab>
       </Tabs>
     </div>

@@ -55,7 +55,10 @@ export default async function OverviewTab({ playerId }: OverviewTabProps) {
       </div>
 
       <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <RecentFormCard recentForm={recentForm} />
+        <RecentFormCard
+          recentForm={recentForm}
+          totalGamesPlayed={totals.gamesPlayed}
+        />
         <PersonalBestsCard personalBests={personalBests} streaks={streaks} />
         <CareerTotalsCard
           totals={totals}

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import PlayerStatsView, { HeaderBestStat } from "./components/playerStatsView";
 import OverviewTab from "./components/OverviewTab";
 import GraphsTab from "./components/graphsTab/GraphsTab";
-import Dashboard from "@/components/dashboard/Dashboard";
+import ActivityTab from "./components/activityTab/ActivityTab";
+import MilestonesTab from "./components/MilestonesTab";
 import { getPlayerById } from "@/services/playerService";
 import {
   getAllPlayersAverages,
@@ -13,7 +14,6 @@ import {
   getPlayerWinStreaks,
   RankedStatKey,
 } from "@/services/statService";
-import { Player } from "@/types";
 
 interface PlayerPageProps {
   params: Promise<{ id: string }>;
@@ -78,26 +78,6 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
     [...teamStats].sort((a, b) => b.gamesPlayed - a.gamesPlayed)[0]?.teamName ??
     "N/A";
 
-  const gp = totals.gamesPlayed;
-  const playerForDashboard: Player = {
-    ...playerMeta,
-    playerAverages: {
-      playerId: id,
-      kills: gp > 0 ? totals.kills / gp : 0,
-      assists: gp > 0 ? totals.assists / gp : 0,
-      damage: gp > 0 ? totals.damage / gp : 0,
-      rescues: gp > 0 ? totals.rescues / gp : 0,
-      recalls: gp > 0 ? totals.recalls / gp : 0,
-    },
-    totalGamesPlayed: gp,
-    totalWins: totals.wins,
-    totalLosses: gp - totals.wins,
-    winRate: gp > 0 ? (totals.wins / gp) * 100 : 0,
-    winStreak: streaks.currentStreak,
-    mostPlayedTeam,
-    playerTeamStats: teamStats,
-  };
-
   return (
     <div className="container mx-auto p-4">
       <Suspense
@@ -115,7 +95,8 @@ export default async function PlayerPage({ params }: PlayerPageProps) {
           currentStreak={streaks.currentStreak}
           overviewTab={<OverviewTab playerId={id} />}
           graphsTab={<GraphsTab playerId={id} />}
-          dashboardTab={<Dashboard player={playerForDashboard} />}
+          activityTab={<ActivityTab playerId={id} />}
+          milestonesTab={<MilestonesTab playerId={id} />}
         />
       </Suspense>
     </div>

@@ -1,11 +1,23 @@
 "use client";
 
-import { Card, CardBody, CardHeader, Chip, Tooltip } from "@heroui/react";
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  Chip,
+  Tooltip,
+  useDisclosure,
+} from "@heroui/react";
 import { format } from "date-fns";
+import { useState } from "react";
+import GameModal from "@/components/game/GameModal";
 import type { PlayerRecentForm, RecentStatTrend } from "@/services/statService/types";
+import { Game } from "@/types";
+import { fetchGameDetails } from "../../actions";
 
 interface RecentFormCardProps {
   recentForm: PlayerRecentForm;
+  totalGamesPlayed?: number;
 }
 
 interface TrendRowProps {
@@ -43,8 +55,29 @@ function TrendRow({ label, trend, decimals = 1 }: TrendRowProps) {
   );
 }
 
-export default function RecentFormCard({ recentForm }: RecentFormCardProps) {
+export default function RecentFormCard({
+  recentForm,
+  totalGamesPlayed,
+}: RecentFormCardProps) {
   const { recentGames, wins, losses, trends } = recentForm;
+  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [isLoadingGame, setIsLoadingGame] = useState(false);
+
+  const handleGameClick = async (gameId: string, index: number) => {
+    setSelectedGame(null);
+    setIsLoadingGame(true);
+    onOpen();
+    try {
+      const gameNumber = totalGamesPlayed
+        ? totalGamesPlayed - (recentGames.length - 1 - index)
+        : index + 1;
+      const details = await fetchGameDetails(gameId, gameNumber);
+      setSelectedGame(details);
+    } finally {
+      setIsLoadingGame(false);
+    }
+  };
 
   return (
     <Card className="h-full">
@@ -67,7 +100,7 @@ export default function RecentFormCard({ recentForm }: RecentFormCardProps) {
             <p className="text-small text-default-400">No games played yet.</p>
           ) : (
             <div className="grid grid-cols-10 gap-1.5">
-              {recentGames.map((game) => (
+              {recentGames.map((game, index) => (
                 <Tooltip
                   key={game.gameId}
                   content={
@@ -84,15 +117,18 @@ export default function RecentFormCard({ recentForm }: RecentFormCardProps) {
                     </div>
                   }
                 >
-                  <div
-                    className={`h-7 rounded-md flex items-center justify-center text-tiny font-bold cursor-default ${
+                  <button
+                    type="button"
+                    aria-label={`View game ${game.isWin ? "win" : "loss"} vs ${game.teamName}`}
+                    onClick={() => handleGameClick(game.gameId, index)}
+                    className={`h-7 rounded-md flex items-center justify-center text-tiny font-bold cursor-pointer hover:opacity-80 transition-opacity ${
                       game.isWin
                         ? "bg-success/20 text-success border border-success/30"
                         : "bg-danger/20 text-danger border border-danger/30"
                     }`}
                   >
                     {game.isWin ? "W" : "L"}
-                  </div>
+                  </button>
                 </Tooltip>
               ))}
             </div>
@@ -105,6 +141,13 @@ export default function RecentFormCard({ recentForm }: RecentFormCardProps) {
           <TrendRow label="Assists (Last 5)" trend={trends.assists} />
         </div>
       </CardBody>
+
+      <GameModal
+        isOpen={isOpen}
+        onOpenChange={onOpenChange}
+        game={selectedGame}
+        isLoading={isLoadingGame}
+      />
     </Card>
   );
 }

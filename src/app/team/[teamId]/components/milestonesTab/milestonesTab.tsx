@@ -4,7 +4,7 @@ import {
   getTeamMilestonesMet,
   MilestoneMeasure,
 } from "@/services/milestoneService";
-import MilestoneProgressBar from "./components/milestoneProgressBar";
+import MilestoneProgressBar from "@/components/milestones/MilestoneProgressBar";
 import { db } from "@/db";
 import { players as playersTable, teamPlayers } from "@/db/schema";
 import { eq } from "drizzle-orm";

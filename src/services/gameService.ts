@@ -64,6 +64,64 @@ export const getPlayerGameHistory = cache(
   },
 );
 
+/**
+ * Fetches a single game with all player stats by game ID.
+ */
+export async function getGameById(
+  gameId: string,
+  gameNumber = 1,
+): Promise<Game | null> {
+  const game = await db.query.games.findFirst({
+    where: { id: gameId },
+    columns: {
+      id: true,
+      teamId: true,
+      isWin: true,
+      matchType: true,
+      playedAt: true,
+    },
+    with: {
+      gamePlayerStats: {
+        columns: {
+          playerId: true,
+          kills: true,
+          assists: true,
+          damage: true,
+          rescues: true,
+          recalls: true,
+        },
+        with: {
+          player: {
+            columns: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!game) return null;
+
+  return {
+    id: game.id,
+    teamId: game.teamId,
+    gameNumber,
+    isWin: game.isWin ?? false,
+    matchType: game.matchType === "duo" ? "duo" : "squad",
+    playedAt: game.playedAt ?? undefined,
+    stats: game.gamePlayerStats.map((stat) => ({
+      playerId: stat.playerId,
+      playerName: stat.player?.name ?? "Unknown",
+      kills: stat.kills ?? 0,
+      assists: stat.assists ?? 0,
+      damage: stat.damage ?? 0,
+      rescues: stat.rescues ?? 0,
+      recalls: stat.recalls ?? 0,
+    })),
+  };
+}
+
 interface RawPlayer {
   name: string;
 }

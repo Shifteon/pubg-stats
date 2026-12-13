@@ -87,11 +87,13 @@ function calculateMilestonesMet(
 
     // if we have passed our predefined list we need to generate new thresholds until we get to one we have not met
     if (typeof stat === "number" && thresholds.length > 0) {
-      let nextThreshold = thresholds[thresholds.length - 1] * 2;
+      const lastThreshold = thresholds[thresholds.length - 1];
+      const step = Math.max(1, Math.round(lastThreshold / 2));
+      let nextThreshold = lastThreshold + step;
 
       while (stat >= nextThreshold) {
         milestonesMet[measure].push({ threshold: nextThreshold, isMet: true });
-        nextThreshold += 1000;
+        nextThreshold += step;
       }
 
       milestonesMet[measure].push({ threshold: nextThreshold, isMet: false });
