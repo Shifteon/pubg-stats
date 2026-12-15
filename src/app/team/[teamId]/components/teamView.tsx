@@ -1,12 +1,12 @@
 "use client";
 
 import { Tab, Tabs, Button, User, Skeleton } from "@heroui/react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Key } from "@react-types/shared";
 import React from "react";
 
 import GamesInRange from "@/app/team/[teamId]/components/gamesInRange/GamesInRange";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useTeamOverview } from "@/hooks/useTeam";
 import { useUser } from "@/contexts/UserContext";
 import NextLink from "next/link";
@@ -28,7 +28,6 @@ export default function TeamView({
   milestonesTab: React.ReactNode;
 }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
 
   const { user } = useUser();
@@ -46,32 +45,26 @@ export default function TeamView({
   });
 
   const handleTabChange = (newTab: Key) => {
+    const nextTab = String(newTab);
     setSelectedTab(newTab);
-    handleUpdateParam("tab", newTab as string);
-  };
-
-  const createQueryString = useCallback(
-    (name: string, value: string) => {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set(name, value);
-      return params.toString();
-    },
-    [searchParams],
-  );
-
-  const handleUpdateParam = (paramName: string, paramValue: string) => {
-    router.push(pathname + "?" + createQueryString(paramName, paramValue));
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextTab === "dashboard") {
+      params.delete("tab");
+    } else {
+      params.set("tab", nextTab);
+    }
+    const query = params.toString();
+    const nextUrl = query ? `${pathname}?${query}` : pathname;
+    window.history.replaceState(null, "", nextUrl);
   };
 
   useEffect(() => {
-    const tabFromParams = searchParams.get("tab") as Key;
-    if (
-      tabFromParams &&
-      tabNames.includes(tabFromParams as string) &&
-      tabFromParams !== selectedTab
-    ) {
-      setSelectedTab(tabFromParams);
-    }
+    const tabFromParams = searchParams.get("tab");
+    const resolvedTab: Key =
+      tabFromParams && tabNames.includes(tabFromParams)
+        ? tabFromParams
+        : "dashboard";
+    setSelectedTab((prev) => (prev === resolvedTab ? prev : resolvedTab));
   }, [searchParams]);
 
   const isLargeScreen = useMediaQuery("(min-width: 768px)");

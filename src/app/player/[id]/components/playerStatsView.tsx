@@ -1,8 +1,8 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Avatar, Chip, Tab, Tabs } from "@heroui/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AVATAR_SRC_MAP } from "@/constants";
 import { PlayerMetadata } from "@/types";
 import type { StatTotals } from "@/services/statService/types";
@@ -38,15 +38,23 @@ export default function PlayerStatsView({
   activityTab,
   milestonesTab,
 }: PlayerStatsViewProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const tabParam = searchParams.get("tab") ?? "overview";
-  const selectedTab = VALID_TABS.has(tabParam) ? tabParam : "overview";
+  const [selectedTab, setSelectedTab] = useState<string>(() =>
+    VALID_TABS.has(tabParam) ? tabParam : "overview",
+  );
+
+  useEffect(() => {
+    const nextParam = searchParams.get("tab") ?? "overview";
+    const resolvedTab = VALID_TABS.has(nextParam) ? nextParam : "overview";
+    setSelectedTab((prev) => (prev === resolvedTab ? prev : resolvedTab));
+  }, [searchParams]);
 
   const handleTabChange = (key: React.Key) => {
     const nextTab = String(key);
+    setSelectedTab(nextTab);
     const params = new URLSearchParams(searchParams.toString());
     if (nextTab === "overview") {
       params.delete("tab");
@@ -54,9 +62,8 @@ export default function PlayerStatsView({
       params.set("tab", nextTab);
     }
     const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
+    const nextUrl = query ? `${pathname}?${query}` : pathname;
+    window.history.replaceState(null, "", nextUrl);
   };
 
   const normalizedName = player.name.toLowerCase();
