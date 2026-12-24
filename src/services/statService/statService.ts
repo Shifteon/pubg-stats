@@ -2,7 +2,7 @@ import { DEFAULT_STROKE_COLOR } from "@/constants";
 import { db } from "@/db";
 import { gamePlayerStats, games, players, teams } from "@/db/schema";
 import { getPlayerGameHistory } from "@/services/gameService";
-import { PlayerTeamStats } from "@/types";
+import { Game, PlayerTeamStats } from "@/types";
 import { calculateKillStealing } from "@/utils/statHelpers";
 import { and, avg, count, eq, sql, sum } from "drizzle-orm";
 import { cache } from "react";
@@ -13,6 +13,7 @@ import {
   GameRunningWinRate,
   PersonalBestEntry,
   PlayerAverageSummary,
+  PlayerKillStealStat,
   PlayerPersonalBests,
   PlayerRecentForm,
   PlayerRunningAverage,
@@ -623,4 +624,48 @@ export async function getPlayerRunningAverageDamage(
   playerId: string,
 ): Promise<PlayerRunningAverage[]> {
   return getPlayerRunningAverageStat(playerId, "damage");
+}
+
+/**
+ * Computes kill stealing percentage for each player across a set of games.
+ * Uses (playerKills / teamKills - playerDamage / teamDamage) * 100, sorted descending.
+ */
+export function getKillStealingStats(gameList: Game[]): PlayerKillStealStat[] {
+  let totalKills = 0;
+  let totalDamage = 0;
+  const byPlayer = new Map<
+    string,
+    { playerName: string; kills: number; damage: number }
+  >();
+
+  for (const game of gameList) {
+    for (const stat of game.stats) {
+      totalKills += stat.kills;
+      totalDamage += stat.damage;
+      const existing = byPlayer.get(stat.playerId);
+      if (existing) {
+        existing.kills += stat.kills;
+        existing.damage += stat.damage;
+      } else {
+        byPlayer.set(stat.playerId, {
+          playerName: stat.playerName,
+          kills: stat.kills,
+          damage: stat.damage,
+        });
+      }
+    }
+  }
+
+  return Array.from(byPlayer.entries())
+    .map(([playerId, totals]) => ({
+      playerId,
+      playerName: totals.playerName,
+      ksPercentage: calculateKillStealing(
+        totals.kills,
+        totals.damage,
+        totalKills,
+        totalDamage,
+      ),
+    }))
+    .sort((a, b) => b.ksPercentage - a.ksPercentage);
 }

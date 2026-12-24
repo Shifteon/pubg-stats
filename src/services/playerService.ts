@@ -38,6 +38,32 @@ export const getPlayerById = cache(
   },
 );
 
+export const getPlayerByUserId = cache(
+  async (userId: string): Promise<PlayerMetadata | null> => {
+    const [player] = await db
+      .select({
+        id: players.id,
+        name: players.name,
+        color: players.color,
+        designation: players.designation,
+        userId: players.userId,
+      })
+      .from(players)
+      .where(eq(players.userId, userId))
+      .limit(1);
+
+    if (!player) return null;
+
+    return {
+      id: player.id,
+      name: player.name,
+      color: player.color ?? "",
+      designation: player.designation ?? "",
+      userId: player.userId ?? undefined,
+    };
+  },
+);
+
 interface DashboardRawPlayer {
   name: string;
 }

@@ -2,7 +2,7 @@ import { db } from "@/db";
 import { gamePlayerStats, games, teams } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { Game, gameSchema } from "@/types";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { cache } from "react";
 import { z } from "zod";
 
@@ -121,6 +121,123 @@ export async function getGameById(
     })),
   };
 }
+
+/**
+ * Returns distinct PT calendar dates ("YYYY-MM-DD") where the player has played, ordered newest first.
+ */
+export const getPlayerSessionDates = cache(
+  async (playerId: string): Promise<string[]> => {
+    const sessionDayExpr = sql<string>`TO_CHAR((${games.playedAt} AT TIME ZONE 'America/Los_Angeles'), 'YYYY-MM-DD')`;
+    const rows = await db
+      .selectDistinct({ sessionDate: sessionDayExpr })
+      .from(gamePlayerStats)
+      .innerJoin(games, eq(gamePlayerStats.gameId, games.id))
+      .where(
+        and(
+          eq(gamePlayerStats.playerId, playerId),
+          isNotNull(games.playedAt),
+        ),
+      )
+      .orderBy(desc(sessionDayExpr));
+
+    return rows.map((r) => r.sessionDate);
+  },
+);
+
+/**
+ * Fetches full Game objects (including all teammates' stats and teamName) for games
+ * the player participated in within [startDate, endDate], ordered newest first.
+ */
+export const getPlayerGamesInRange = cache(
+  async (
+    playerId: string,
+    startDate: Date,
+    endDate: Date,
+  ): Promise<Game[]> => {
+    const matchingRows = await db
+      .select({ gameId: games.id })
+      .from(gamePlayerStats)
+      .innerJoin(games, eq(gamePlayerStats.gameId, games.id))
+      .where(
+        and(
+          eq(gamePlayerStats.playerId, playerId),
+          gte(games.playedAt, startDate),
+          lte(games.playedAt, endDate),
+        ),
+      );
+
+    if (matchingRows.length === 0) return [];
+
+    const gameIds = matchingRows.map((r) => r.gameId);
+
+    const fetchedGames = await db.query.games.findMany({
+      where: { id: { in: gameIds } },
+      columns: {
+        id: true,
+        teamId: true,
+        isWin: true,
+        matchType: true,
+        playedAt: true,
+        teamSortOrder: true,
+      },
+      with: {
+        gamePlayerStats: {
+          columns: {
+            playerId: true,
+            kills: true,
+            assists: true,
+            damage: true,
+            rescues: true,
+            recalls: true,
+          },
+          with: {
+            player: {
+              columns: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const teamIds = Array.from(new Set(fetchedGames.map((g) => g.teamId)));
+    const teamRows =
+      teamIds.length > 0
+        ? await db
+            .select({ id: teams.id, name: teams.name })
+            .from(teams)
+            .where(inArray(teams.id, teamIds))
+        : [];
+    const teamNameMap = new Map(teamRows.map((t) => [t.id, t.name]));
+
+    const sorted = [...fetchedGames].sort((a, b) => {
+      const timeA = a.playedAt ? a.playedAt.getTime() : 0;
+      const timeB = b.playedAt ? b.playedAt.getTime() : 0;
+      if (timeB !== timeA) return timeB - timeA;
+      return (b.teamSortOrder ?? 0) - (a.teamSortOrder ?? 0);
+    });
+
+    return sorted.map((game, index) => ({
+      id: game.id,
+      teamId: game.teamId,
+      teamName: teamNameMap.get(game.teamId),
+      gameNumber: sorted.length - index,
+      isWin: game.isWin ?? false,
+      matchType: game.matchType === "duo" ? "duo" : "squad",
+      playedAt: game.playedAt ?? undefined,
+      stats: game.gamePlayerStats.map((stat) => ({
+        playerId: stat.playerId,
+        playerName: stat.player?.name ?? "Unknown",
+        kills: stat.kills ?? 0,
+        assists: stat.assists ?? 0,
+        damage: stat.damage ?? 0,
+        rescues: stat.rescues ?? 0,
+        recalls: stat.recalls ?? 0,
+      })),
+    }));
+  },
+);
 
 interface RawPlayer {
   name: string;

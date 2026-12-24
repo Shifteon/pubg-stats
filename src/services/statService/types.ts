@@ -121,3 +121,9 @@ export interface PlayerRunningAverage {
   runningAverage: number;
   rollingAverage: number;
 }
+
+export interface PlayerKillStealStat {
+  playerId: string;
+  playerName: string;
+  ksPercentage: number;
+}

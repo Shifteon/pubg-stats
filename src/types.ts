@@ -79,6 +79,7 @@ export type Players = z.infer<typeof playersSchema>;
 export const gameSchema = z.object({
   id: z.string(),
   teamId: z.string(),
+  teamName: z.string().optional(),
   gameNumber: z.number(),
   isWin: z.boolean(),
   matchType: z.enum(["duo", "squad"]),
